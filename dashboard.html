@@ -640,10 +640,10 @@
       status.textContent = "Generating...";
       result.textContent = "";
 
-      const { data, error } = await mbClient.functions.invoke(
+           const { data, error } = await mbClient.functions.invoke(
         "admin-activation",
         {
-          body: { test_mode: true }
+          body: { plan: plan }
         }
       );
 
@@ -659,15 +659,14 @@
         return;
       }
 
-     if (data.test_mode === true || data.message?.includes("Admin access verified")) {
-  result.textContent = "TEST PASSED";
-  status.textContent = data.message;
+   if (data?.success && data?.code) {
+  result.textContent = data.code;
+  status.textContent =
+    "Code generated. Verify payment before sharing.";
 } else {
-  result.textContent = data.code || "No code returned.";
-
-  status.textContent = data.code
-    ? "Code generated. Verify payment before sharing."
-    : "No code generated.";
+  result.textContent = "No code returned.";
+  status.textContent =
+    data?.message || "No code generated.";
 }
     });
 
