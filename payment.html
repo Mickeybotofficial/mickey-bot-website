@@ -230,8 +230,19 @@ Our customer service team will assist you with payment and activation.
 
 </div>
 
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-document.getElementById("paymentForm").addEventListener("submit", function(e) {
+const SUPABASE_URL = "https://vbvjzpavlmhxapxiylwt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uJw72-BHGI20JGYU_hzJ2Q_ZL3dym1a";
+
+const mbClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+document.getElementById("paymentForm").addEventListener("submit", async function(e) {
   e.preventDefault();
 
   const name = document.getElementById("customerName").value.trim();
@@ -239,20 +250,61 @@ document.getElementById("paymentForm").addEventListener("submit", function(e) {
   const selectedPackage = document.getElementById("package").value;
   const transaction = document.getElementById("transactionId").value.trim();
 
-  const message =
-    "MICKEY BOT PAYMENT DETAILS\n\n" +
-    "Name: " + name + "\n" +
-    "Email: " + email + "\n" +
-    "Package: " + selectedPackage + "\n" +
-    "Transaction ID: " + (transaction || "Not paid yet") +
-    "\n\nI would like assistance with payment and activation.";
+  const plan = selectedPackage.startsWith("Premium") ? "premium" :
+               selectedPackage.startsWith("VIP") ? "vip" : null;
 
-  window.open(
-    "https://wa.me/23280570792?text=" + encodeURIComponent(message),
-    "_blank"
-  );
+  if (!plan) {
+    alert("Please select a valid package.");
+    return;
+  }
+
+  const amount = plan === "premium" ? 50 : 100;
+  const button = document.querySelector('#paymentForm button[type="submit"]');
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    const { error } = await mbClient
+      .from("payment_records")
+      .insert({
+        customer_name: name,
+        customer_email: email,
+        plan: plan,
+        transaction_id: transaction || null,
+        amount_usdt: amount,
+        status: "pending"
+      });
+
+    if (error) throw error;
+
+    const message =
+      "MICKEY BOT PAYMENT DETAILS\n\n" +
+      "Name: " + name + "\n" +
+      "Email: " + email + "\n" +
+      "Package: " + selectedPackage + "\n" +
+      "Transaction ID: " + (transaction || "Not paid yet") +
+      "\n\nI would like assistance with payment and activation.";
+
+    alert("Payment details saved successfully.");
+
+    window.open(
+      "https://wa.me/23280570792?text=" + encodeURIComponent(message),
+      "_blank"
+    );
+
+    document.getElementById("paymentForm").reset();
+
+  } catch (error) {
+    console.error(error);
+    alert("Submission failed. Please contact customer service.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Send Payment Details";
+  }
 });
 </script>
+
 
 </body>
 </html>
