@@ -659,11 +659,16 @@
         return;
       }
 
-      result.textContent = data.code || "No code returned.";
+     if (data.test_mode === true || data.message?.includes("Admin access verified")) {
+  result.textContent = "TEST PASSED";
+  status.textContent = data.message;
+} else {
+  result.textContent = data.code || "No code returned.";
 
-      status.textContent = data.code
-        ? "Code generated. Verify payment before sharing."
-        : "No code generated.";
+  status.textContent = data.code
+    ? "Code generated. Verify payment before sharing."
+    : "No code generated.";
+}
     });
 
     /* CUSTOMER ACTIVATION CODE REDEMPTION */
