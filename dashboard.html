@@ -334,54 +334,48 @@
     <section class="card" id="admin-activation" hidden>
       <h3>MICKEY BOT ADMIN ACTIVATION</h3>
 
-      <p>Generate a customer activation code after verifying payment.</p>
+      <p>Generate customer activation codes after verifying payment.</p>
 
-      <label for="activation-plan">Select Package</label>
+      <label for="activation-plan">Select Customer Package</label>
       <select id="activation-plan">
         <option value="premium">Premium Bot - $50</option>
         <option value="vip">VIP Bot - $100</option>
       </select>
 
       <button type="button" id="generate-activation">
-        GENERATE ACTIVATION CODE
+        GENERATE CUSTOMER ACTIVATION CODE
       </button>
 
       <p id="activation-status">Waiting...</p>
       <p id="activation-code-result"></p>
+
+      <hr>
+
+      <h3>MY PERSONAL VIP ACTIVATION</h3>
+      <p>Generate a private 30-day VIP activation code for your administrator account.</p>
+
+      <button type="button" id="generate-personal-vip">
+        GENERATE MY PERSONAL VIP CODE
+      </button>
+
+      <p id="personal-vip-status">Waiting...</p>
+      <p id="personal-vip-code-result"></p>
     </section>
 
-   
-<!-- ADMIN ACTIVATION -->
-<section class="card" id="admin-activation" hidden>
-  <h3>MICKEY BOT ADMIN ACTIVATION</h3>
+    <!-- ADMIN PAYMENT VERIFICATION -->
+    <section class="card" id="admin-payment-verification" hidden>
+      <h3>MICKEY BOT PAYMENT VERIFICATION</h3>
 
-  <p>Generate customer activation codes after verifying payment.</p>
+      <p>Review customer payment submissions.</p>
 
-  <label for="activation-plan">Select Customer Package</label>
-  <select id="activation-plan">
-    <option value="premium">Premium Bot - $50</option>
-    <option value="vip">VIP Bot - $100</option>
-  </select>
+      <button type="button" id="load-payment-records">
+        REFRESH PAYMENTS
+      </button>
 
-  <button type="button" id="generate-activation">
-    GENERATE CUSTOMER ACTIVATION CODE
-  </button>
-
-  <p id="activation-status">Waiting...</p>
-  <p id="activation-code-result"></p>
-
-  <hr>
-
-  <h3>MY PERSONAL VIP ACTIVATION</h3>
-  <p>Generate a private 30-day VIP activation code for your administrator account.</p>
-
-  <button type="button" id="generate-personal-vip">
-    GENERATE MY PERSONAL VIP CODE
-  </button>
-
-  <p id="personal-vip-status">Waiting...</p>
-  <p id="personal-vip-code-result"></p>
-</section>
+      <div id="payment-records-list">
+        Loading payment records...
+      </div>
+    </section>
 
     <!-- CUSTOMER ACTIVATION -->
     <section class="card" id="customer-activation">
@@ -436,6 +430,8 @@
     async function loadPaymentRecords() {
       const list = document.getElementById("payment-records-list");
       const button = document.getElementById("load-payment-records");
+
+      if (!list || !button) return;
 
       list.textContent = "Loading payments...";
       button.disabled = true;
@@ -777,43 +773,43 @@
       }
     });
 
-/* PERSONAL ADMIN VIP ACTIVATION */
-const personalVipButton =
-  document.getElementById("generate-personal-vip");
+    /* PERSONAL ADMIN VIP ACTIVATION */
+    const personalVipButton =
+      document.getElementById("generate-personal-vip");
 
-personalVipButton.addEventListener("click", async () => {
-  const status = document.getElementById("personal-vip-status");
-  const result = document.getElementById("personal-vip-code-result");
+    personalVipButton.addEventListener("click", async () => {
+      const status = document.getElementById("personal-vip-status");
+      const result = document.getElementById("personal-vip-code-result");
 
-  personalVipButton.disabled = true;
-  status.textContent = "Generating your personal VIP code...";
-  result.textContent = "";
+      personalVipButton.disabled = true;
+      status.textContent = "Generating your personal VIP code...";
+      result.textContent = "";
 
-  try {
-    const { data, error } = await mbClient.functions.invoke(
-      "admin-activation",
-      {
-        body: { personal_owner: true }
+      try {
+        const { data, error } = await mbClient.functions.invoke(
+          "admin-activation",
+          {
+            body: { personal_owner: true }
+          }
+        );
+
+        if (error) throw error;
+
+        if (!data?.success || !data?.code) {
+          throw new Error(data?.error || "Code generation failed.");
+        }
+
+        result.textContent = data.code;
+        status.textContent =
+          "Personal VIP code generated. Keep this code private.";
+      } catch (err) {
+        console.error("Personal VIP error:", err);
+        status.textContent =
+          "Generation failed: " + err.message;
+      } finally {
+        personalVipButton.disabled = false;
       }
-    );
-
-    if (error) throw error;
-
-    if (!data?.success || !data?.code) {
-      throw new Error(data?.error || "Code generation failed.");
-    }
-
-    result.textContent = data.code;
-    status.textContent =
-      "Personal VIP code generated. Keep this code private.";
-  } catch (err) {
-    console.error("Personal VIP error:", err);
-    status.textContent =
-      "Generation failed: " + err.message;
-  } finally {
-    personalVipButton.disabled = false;
-  }
-});
+    });
 
     /* CUSTOMER ACTIVATION CODE REDEMPTION */
     const redeemActivationButton =
