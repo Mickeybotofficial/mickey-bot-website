@@ -355,6 +355,20 @@
 
       <p id="activation-status">Waiting...</p>
       <p id="activation-code-result"></p>
+       </section>
+
+    <!-- ADMIN PAYMENT VERIFICATION -->
+    <section class="card" id="admin-payment-verification" hidden>
+      <h3>MICKEY BOT PAYMENT VERIFICATION</h3>
+      <p>Review customer payment submissions.</p>
+
+      <button type="button" id="load-payment-records">
+        REFRESH PAYMENTS
+      </button>
+
+      <div id="payment-records-list">
+        Loading payment records...
+      </div>
     </section>
 
     <!-- CUSTOMER ACTIVATION: ONLY ONE COPY -->
@@ -404,7 +418,14 @@
       SUPABASE_URL,
       SUPABASE_PUBLISHABLE_KEY
     );
+const paymentPanel = document.getElementById("admin-payment-verification");
+paymentPanel.hidden = true;
 
+if (!adminCheckError && adminRecord) {
+  adminPanel.hidden = false;
+  paymentPanel.hidden = false;
+loadPaymentRecords();
+}
     async function loadDashboard(user) {
       document.getElementById("account-status").textContent =
         "Account status: Registered";
@@ -627,7 +648,46 @@
       document.getElementById("demo-bot-message").textContent =
         "Demo simulation stopped. No real trades were placed.";
     });
+/* ADMIN PAYMENT RECORDS */
+async function loadPaymentRecords() {
+  const list = document.getElementById("payment-records-list");
+  list.textContent = "Loading payments...";
 
+  const { data, error } = await mbClient
+    .from("payment_records")
+    .select("*")
+    .order("submitted_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Could not load payments: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = "No payment submissions found.";
+    return;
+  }
+
+  list.innerHTML = "";
+
+  data.forEach(payment => {
+    const item = document.createElement("div");
+    item.className = "payment-record";
+
+    item.textContent =
+      payment.customer_name + " | " +
+      payment.customer_email + " | " +
+      payment.plan.toUpperCase() + " | $" +
+      payment.amount_usdt + " | " +
+      payment.status.toUpperCase() + " | Transaction: " +
+      (payment.transaction_id || "Not provided");
+
+    list.appendChild(item);
+  });
+}
+
+document.getElementById("load-payment-records")
+  .addEventListener("click", loadPaymentRecords);
     /* ADMIN ACTIVATION CODE GENERATOR */
     const generateActivationButton =
       document.getElementById("generate-activation");
