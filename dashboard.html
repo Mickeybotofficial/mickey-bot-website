@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,9 +7,7 @@
   <title>MICKEY BOT VIP Dashboard</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -24,9 +23,7 @@
       padding: 20px;
     }
 
-    h1, h2, h3 {
-      color: #e5b52e;
-    }
+    h1, h2, h3 { color: #e5b52e; }
 
     .card {
       background: linear-gradient(145deg, #191919, #090909);
@@ -53,6 +50,11 @@
       cursor: pointer;
     }
 
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     input, select {
       display: block;
       width: 100%;
@@ -74,28 +76,12 @@
       text-decoration: none;
     }
 
-    .logout {
-      display: block;
-      margin: 25px auto;
-    }
-
     footer {
       text-align: center;
       color: #888;
       margin-top: 35px;
     }
 
-    @media (max-width: 600px) {
-      .container {
-        padding: 14px;
-      }
-
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* TOP NAVIGATION */
     .topbar {
       display: flex;
       align-items: center;
@@ -122,9 +108,7 @@
       z-index: 1001;
     }
 
-    .brand span {
-      color: #e5b52e;
-    }
+    .brand span { color: #e5b52e; }
 
     .menu-toggle {
       font-size: 25px;
@@ -147,9 +131,7 @@
       box-shadow: 0 8px 25px #000;
     }
 
-    .menu-panel[hidden] {
-      display: none;
-    }
+    .menu-panel[hidden] { display: none; }
 
     .menu-panel a {
       display: block;
@@ -159,9 +141,7 @@
       border-bottom: 1px solid #333;
     }
 
-    .menu-panel a:hover {
-      color: #e5b52e;
-    }
+    .menu-panel a:hover { color: #e5b52e; }
 
     .menu-panel button {
       width: 100%;
@@ -200,6 +180,20 @@
       font-size: 42px;
       font-weight: bold;
       box-shadow: 0 0 30px #b88b2055;
+    }
+
+    .payment-record {
+      padding: 14px;
+      margin-top: 12px;
+      border: 1px solid #555;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 14px; }
+      .grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -312,9 +306,7 @@
         <label for="mb-daily-loss">Daily Loss Limit (USD)</label>
         <input type="number" id="mb-daily-loss" min="1" placeholder="Enter daily loss limit">
 
-        <p class="gold-text">
-          Trading engine: Not connected
-        </p>
+        <p class="gold-text">Trading engine: Not connected</p>
 
         <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
           <button type="button" id="start-demo-bot">
@@ -338,6 +330,7 @@
       <p>No trading activity available yet.</p>
     </section>
 
+    <!-- ADMIN ACTIVATION -->
     <section class="card" id="admin-activation" hidden>
       <h3>MICKEY BOT ADMIN ACTIVATION</h3>
 
@@ -355,7 +348,7 @@
 
       <p id="activation-status">Waiting...</p>
       <p id="activation-code-result"></p>
-       </section>
+    </section>
 
     <!-- ADMIN PAYMENT VERIFICATION -->
     <section class="card" id="admin-payment-verification" hidden>
@@ -371,7 +364,7 @@
       </div>
     </section>
 
-    <!-- CUSTOMER ACTIVATION: ONLY ONE COPY -->
+    <!-- CUSTOMER ACTIVATION -->
     <section class="card" id="customer-activation">
       <h3>ACTIVATE MY MICKEY BOT</h3>
 
@@ -412,26 +405,76 @@
   <script>
     const SUPABASE_URL = "https://vbvjzpavlmhxapxiylwt.supabase.co";
 
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uJw72-BHGI20JGYU_hzJ2Q_ZL3dym1a";
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_uJw72-BHGI20JGYU_hzJ2Q_ZL3dym1a";
 
     const mbClient = window.supabase.createClient(
       SUPABASE_URL,
       SUPABASE_PUBLISHABLE_KEY
     );
-const paymentPanel = document.getElementById("admin-payment-verification");
-paymentPanel.hidden = true;
 
-if (!adminCheckError && adminRecord) {
-  adminPanel.hidden = false;
-  paymentPanel.hidden = false;
-loadPaymentRecords();
-}
+    /* ADMIN PAYMENT RECORDS */
+    async function loadPaymentRecords() {
+      const list = document.getElementById("payment-records-list");
+      const button = document.getElementById("load-payment-records");
+
+      list.textContent = "Loading payments...";
+      button.disabled = true;
+
+      try {
+        const { data, error } = await mbClient
+          .from("payment_records")
+          .select("*")
+          .order("submitted_at", { ascending: false });
+
+        if (error) {
+          list.textContent = "Could not load payments: " + error.message;
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          list.textContent = "No payment submissions found.";
+          return;
+        }
+
+        list.innerHTML = "";
+
+        data.forEach(payment => {
+          const item = document.createElement("div");
+          item.className = "payment-record";
+
+          item.textContent =
+            payment.customer_name + " | " +
+            payment.customer_email + " | " +
+            payment.plan.toUpperCase() + " | $" +
+            payment.amount_usdt + " | " +
+            payment.status.toUpperCase() + " | Transaction: " +
+            (payment.transaction_id || "Not provided");
+
+          list.appendChild(item);
+        });
+      } catch (err) {
+        console.error("Payment loading error:", err);
+        list.textContent = "Something went wrong while loading payments.";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.getElementById("load-payment-records")
+      .addEventListener("click", loadPaymentRecords);
+
+    /* LOAD DASHBOARD */
     async function loadDashboard(user) {
       document.getElementById("account-status").textContent =
         "Account status: Registered";
 
       const adminPanel = document.getElementById("admin-activation");
+      const paymentPanel =
+        document.getElementById("admin-payment-verification");
+
       adminPanel.hidden = true;
+      paymentPanel.hidden = true;
 
       const { data: adminRecord, error: adminCheckError } = await mbClient
         .from("admin_users")
@@ -439,8 +482,14 @@ loadPaymentRecords();
         .eq("user_id", user.id)
         .maybeSingle();
 
+      if (adminCheckError) {
+        console.error("Admin check failed:", adminCheckError.message);
+      }
+
       if (!adminCheckError && adminRecord) {
         adminPanel.hidden = false;
+        paymentPanel.hidden = false;
+        await loadPaymentRecords();
       }
 
       const { data, error } = await mbClient
@@ -481,7 +530,8 @@ loadPaymentRecords();
 
       if (error || !data) {
         document.getElementById("mb-trial-status").textContent =
-          error ? "Trial status: Unable to load" : "Trial status: No trial found";
+          error ? "Trial status: Unable to load" :
+          "Trial status: No trial found";
 
         document.getElementById("mb-trial-days").textContent =
           "Days remaining: 0";
@@ -499,6 +549,7 @@ loadPaymentRecords();
         "Days remaining: " + days;
     }
 
+    /* SESSION */
     async function checkSession() {
       const { data, error } = await mbClient.auth.getSession();
 
@@ -516,6 +567,7 @@ loadPaymentRecords();
       }
     });
 
+    /* SIGN OUT */
     document.getElementById("menu-logout").onclick = async () => {
       const { error } = await mbClient.auth.signOut();
 
@@ -526,11 +578,13 @@ loadPaymentRecords();
       }
     };
 
+    /* MENU */
     document.getElementById("menu-toggle").onclick = () => {
       const menu = document.getElementById("dashboard-menu");
       menu.hidden = !menu.hidden;
     };
 
+    /* MT5 ACCOUNT MODE */
     const mt5Mode = document.getElementById("mt5-mode");
     const mt5ModeStatus = document.getElementById("mt5-mode-status");
 
@@ -543,7 +597,8 @@ loadPaymentRecords();
         selected.toUpperCase();
 
       mt5ModeStatus.textContent =
-        "Selected: " + (selected === "demo" ? "Demo Account" : "Live Account");
+        "Selected: " +
+        (selected === "demo" ? "Demo Account" : "Live Account");
     });
 
     const savedMode = localStorage.getItem("mickeyBotMode") || "demo";
@@ -554,8 +609,10 @@ loadPaymentRecords();
       savedMode.toUpperCase();
 
     mt5ModeStatus.textContent =
-      "Selected: " + (savedMode === "demo" ? "Demo Account" : "Live Account");
+      "Selected: " +
+      (savedMode === "demo" ? "Demo Account" : "Live Account");
 
+    /* MT5 CONNECTION PLACEHOLDER */
     const mt5ConnectButton = document.getElementById("mt5-connect");
 
     mt5ConnectButton.addEventListener("click", () => {
@@ -573,6 +630,7 @@ loadPaymentRecords();
         "Details entered. Secure MT5 connection service is not configured yet.";
     });
 
+    /* RISK SETTINGS */
     const stopLossInput = document.getElementById("mb-stop-loss");
     const dailyLossInput = document.getElementById("mb-daily-loss");
 
@@ -626,6 +684,7 @@ loadPaymentRecords();
         : "Risk settings saved successfully.";
     }
 
+    /* DEMO SIMULATION CONTROLS */
     const startDemoBot = document.getElementById("start-demo-bot");
     const stopDemoBot = document.getElementById("stop-demo-bot");
 
@@ -648,46 +707,7 @@ loadPaymentRecords();
       document.getElementById("demo-bot-message").textContent =
         "Demo simulation stopped. No real trades were placed.";
     });
-/* ADMIN PAYMENT RECORDS */
-async function loadPaymentRecords() {
-  const list = document.getElementById("payment-records-list");
-  list.textContent = "Loading payments...";
 
-  const { data, error } = await mbClient
-    .from("payment_records")
-    .select("*")
-    .order("submitted_at", { ascending: false });
-
-  if (error) {
-    list.textContent = "Could not load payments: " + error.message;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    list.textContent = "No payment submissions found.";
-    return;
-  }
-
-  list.innerHTML = "";
-
-  data.forEach(payment => {
-    const item = document.createElement("div");
-    item.className = "payment-record";
-
-    item.textContent =
-      payment.customer_name + " | " +
-      payment.customer_email + " | " +
-      payment.plan.toUpperCase() + " | $" +
-      payment.amount_usdt + " | " +
-      payment.status.toUpperCase() + " | Transaction: " +
-      (payment.transaction_id || "Not provided");
-
-    list.appendChild(item);
-  });
-}
-
-document.getElementById("load-payment-records")
-  .addEventListener("click", loadPaymentRecords);
     /* ADMIN ACTIVATION CODE GENERATOR */
     const generateActivationButton =
       document.getElementById("generate-activation");
@@ -699,35 +719,43 @@ document.getElementById("load-payment-records")
 
       status.textContent = "Generating...";
       result.textContent = "";
+      generateActivationButton.disabled = true;
 
-           const { data, error } = await mbClient.functions.invoke(
-        "admin-activation",
-        {
-          body: { plan: plan }
+      try {
+        const { data, error } = await mbClient.functions.invoke(
+          "admin-activation",
+          {
+            body: { plan: plan }
+          }
+        );
+
+        if (error) {
+          status.textContent =
+            "Generation failed: " + error.message;
+          return;
         }
-      );
 
-      if (error) {
-        status.textContent =
-          "Generation failed: " + error.message;
-        return;
+        if (data?.error) {
+          status.textContent =
+            "Generation failed: " + data.error;
+          return;
+        }
+
+        if (data?.success && data?.code) {
+          result.textContent = data.code;
+          status.textContent =
+            "Code generated. Verify payment before sharing.";
+        } else {
+          result.textContent = "No code returned.";
+          status.textContent =
+            data?.message || "No code generated.";
+        }
+      } catch (err) {
+        console.error("Activation generation error:", err);
+        status.textContent = "Something went wrong. Please try again.";
+      } finally {
+        generateActivationButton.disabled = false;
       }
-
-      if (data?.error) {
-        status.textContent =
-          "Generation failed: " + data.error;
-        return;
-      }
-
-   if (data?.success && data?.code) {
-  result.textContent = data.code;
-  status.textContent =
-    "Code generated. Verify payment before sharing.";
-} else {
-  result.textContent = "No code returned.";
-  status.textContent =
-    data?.message || "No code generated.";
-}
     });
 
     /* CUSTOMER ACTIVATION CODE REDEMPTION */
@@ -792,6 +820,7 @@ document.getElementById("load-payment-records")
       }
     });
 
+    /* START DASHBOARD */
     checkSession();
   </script>
 </body>
