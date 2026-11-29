@@ -777,6 +777,44 @@
       }
     });
 
+/* PERSONAL ADMIN VIP ACTIVATION */
+const personalVipButton =
+  document.getElementById("generate-personal-vip");
+
+personalVipButton.addEventListener("click", async () => {
+  const status = document.getElementById("personal-vip-status");
+  const result = document.getElementById("personal-vip-code-result");
+
+  personalVipButton.disabled = true;
+  status.textContent = "Generating your personal VIP code...";
+  result.textContent = "";
+
+  try {
+    const { data, error } = await mbClient.functions.invoke(
+      "admin-activation",
+      {
+        body: { personal_owner: true }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data?.success || !data?.code) {
+      throw new Error(data?.error || "Code generation failed.");
+    }
+
+    result.textContent = data.code;
+    status.textContent =
+      "Personal VIP code generated. Keep this code private.";
+  } catch (err) {
+    console.error("Personal VIP error:", err);
+    status.textContent =
+      "Generation failed: " + err.message;
+  } finally {
+    personalVipButton.disabled = false;
+  }
+});
+
     /* CUSTOMER ACTIVATION CODE REDEMPTION */
     const redeemActivationButton =
       document.getElementById("redeem-activation");
